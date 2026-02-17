@@ -3,7 +3,7 @@ import dotenv from "dotenv";
 
 async function main() {
   const [, , flag, prompt] = process.argv;
-  dotenv.config();
+  dotenv.config({ quiet: true });
   const apiKey = process.env.OPENROUTER_API_KEY;
   const isFree = process.env.USE_FREE;
   const baseURL =
