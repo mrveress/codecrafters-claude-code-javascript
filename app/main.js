@@ -1,8 +1,11 @@
 import OpenAI from "openai";
+import dotenv from "dotenv";
 
 async function main() {
   const [, , flag, prompt] = process.argv;
+  dotenv.config();
   const apiKey = process.env.OPENROUTER_API_KEY;
+  const isFree = process.env.USE_FREE;
   const baseURL =
     process.env.OPENROUTER_BASE_URL ?? "https://openrouter.ai/api/v1";
 
@@ -19,7 +22,7 @@ async function main() {
   });
 
   const response = await client.chat.completions.create({
-    model: "anthropic/claude-haiku-4.5",
+    model: isFree ? "z-ai/glm-4.5-air:free" : "anthropic/claude-haiku-4.5",
     messages: [{ role: "user", content: prompt }],
   });
 
@@ -31,7 +34,7 @@ async function main() {
   console.error("Logs from your program will appear here!");
 
   // TODO: Uncomment the lines below to pass the first stage
-  // console.log(response.choices[0].message.content);
+  console.log(response.choices[0].message.content);
 }
 
 main();
