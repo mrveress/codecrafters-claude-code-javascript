@@ -41,6 +41,27 @@ async function main() {
           required: ["file_path"]
         }
       }
+    },
+    {
+      type: "function",
+      function: {
+        name: "Write",
+        description: "Write content to a file",
+        parameters: {
+          type: "object",
+          required: ["file_path", "content"],
+          properties: {
+            file_path: {
+              type: "string",
+              description: "The path of the file to write to"
+            },
+            content: {
+              type: "string",
+              description: "The content to write to the file"
+            }
+          }
+        }
+      }
     }
   ];
 
@@ -72,6 +93,22 @@ async function main() {
               tool_call_id: toolCall.id,
               content: fileConent
             });
+          } else if (toolCall.function.name === "Write") {
+            const args = JSON.parse(toolCall.function.arguments);
+            let result;
+            try {
+              fs.writeFileSync(args.file_path, args.content, {encoding: "utf8"})
+              result = 'File was written to ' + args.file_path;
+            } catch (e) {
+              result = 'File was not written to ' + args.file_path + '; Error details: ' + JSON.stringify(e);
+            } finally {
+              console.error(result);
+              messages.push({
+                role: "tool",
+                tool_call_id: toolCall.id,
+                content: result
+              });
+            }
           }
         }
       }
