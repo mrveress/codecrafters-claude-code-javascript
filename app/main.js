@@ -66,7 +66,7 @@ async function main() {
           if (toolCall.function.name === "Read") {
             const args = JSON.parse(toolCall.function.arguments);
             const fileConent = fs.readFileSync(args.file_path, {encoding: "utf8"});
-            //console.error(fileConent);
+            console.error(fileConent);
             messages.push({
               role: "tool",
               tool_call_id: toolCall.id,
@@ -76,11 +76,12 @@ async function main() {
         }
       }
     } else {
-      //console.error(response.choices[0].message.content);
+      console.error(response.choices[0].message.content);
+      if (response.choices[0].message.content) {
+        console.log(response.choices[0].message.content);
+      }
       if (response.choices[0].finish_reason === "stop" || !response.choices[0].message.content) {
         break;
-      } else {
-        console.log(response.choices[0].message.content);
       }
     }
   }
