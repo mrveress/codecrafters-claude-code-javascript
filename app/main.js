@@ -1,6 +1,7 @@
 import OpenAI from "openai";
 import dotenv from "dotenv";
 import fs from "fs";
+import child_process from "child_process";
 
 async function main() {
   const [, , flag, prompt] = process.argv;
@@ -62,6 +63,23 @@ async function main() {
           }
         }
       }
+    },
+    {
+      type: "function",
+      function: {
+        name: "Bash",
+        description: "Execute a shell command",
+        parameters: {
+          type: "object",
+          required: ["command"],
+          properties: {
+            command: {
+              type: "string",
+              description: "The command to execute"
+            }
+          }
+        }
+      }
     }
   ];
 
@@ -109,6 +127,15 @@ async function main() {
                 content: result
               });
             }
+          } else if (toolCall.function.name === "Bash") {
+            const args = JSON.parse(toolCall.function.arguments);
+            const result = child_process.execSync(args.command).toString();
+            console.error(result);
+            messages.push({
+              role: "tool",
+              tool_call_id: toolCall.id,
+              content: result
+            });
           }
         }
       }
