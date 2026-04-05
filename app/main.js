@@ -22,50 +22,67 @@ async function main() {
     baseURL: baseURL,
   });
 
-  const response = await client.chat.completions.create({
-    model: isFree ? "z-ai/glm-4.5-air:free" : "anthropic/claude-haiku-4.5",
-    messages: [{ role: "user", content: prompt }],
-    tools: [
-      {
-        type: "function",
-        function: {
-          name: "Read",
-          description: "Read and return the contents of a file",
-          parameters: {
-            type: "object",
-            properties: {
-              file_path: {
-                type: "string",
-                description: "The path to the file to read"
-              }
-            },
-            required: ["file_path"]
-          }
-        }
-      }
-    ]
-  });
+  const messages = [{ role: "user", content: prompt }];
 
-  if (!response.choices || response.choices.length === 0) {
-    throw new Error("no choices in response");
-  }
-
-  // You can use print statements as follows for debugging, they'll be visible when running tests.
-  //console.error("Logs from your program will appear here!");
-
-  // TODO: Uncomment the lines below to pass the first stage
-  if (response.choices[0].message.tool_calls && response.choices[0].message.tool_calls.length > 0) {
-    for (const toolCall of response.choices[0].message.tool_calls) {
-      if (toolCall.type === "function") {
-        if (toolCall.function.name === "Read") {
-          const args = JSON.parse(toolCall.function.arguments);
-          const fileConent = fs.readFileSync(args.file_path, { encoding: "utf8" });
-          console.log(fileConent);
+  const tools = [
+    {
+      type: "function",
+      function: {
+        name: "Read",
+        description: "Read and return the contents of a file",
+        parameters: {
+          type: "object",
+          properties: {
+            file_path: {
+              type: "string",
+              description: "The path to the file to read"
+            }
+          },
+          required: ["file_path"]
         }
       }
     }
-  } else {
-    console.log(response.choices[0].message.content);
+  ];
+
+  while (true) {
+    const response = await client.chat.completions.create({
+      model: isFree ? "z-ai/glm-4.5-air:free" : "anthropic/claude-haiku-4.5",
+      messages: messages,
+      tools: tools
+    });
+
+    if (!response.choices || response.choices.length === 0) {
+      throw new Error("no choices in response");
+    }
+
+    // You can use print statements as follows for debugging, they'll be visible when running tests.
+    //console.error("Logs from your program will appear here!");
+
+    messages.push(response.choices[0].message);
+
+    if (response.choices[0].message.tool_calls && response.choices[0].message.tool_calls.length > 0) {
+      for (const toolCall of response.choices[0].message.tool_calls) {
+        if (toolCall.type === "function") {
+          if (toolCall.function.name === "Read") {
+            const args = JSON.parse(toolCall.function.arguments);
+            const fileConent = fs.readFileSync(args.file_path, {encoding: "utf8"});
+            console.error(fileConent);
+            messages.push({
+              role: "tool",
+              tool_call_id: toolCall.id,
+              content: fileConent
+            });
+          }
+        }
+      }
+    } else {
+      console.error(response.choices[0].message.content);
+      if (response.choices[0].finish_reason === "stop" || !response.choices[0].message.content) {
+        break;
+      } else {
+        console.log(response.choices[0].message.content);
+      }
+    }
   }
 }
 
