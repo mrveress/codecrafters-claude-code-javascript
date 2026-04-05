@@ -1,5 +1,6 @@
 import OpenAI from "openai";
 import dotenv from "dotenv";
+import fs from "fs";
 
 async function main() {
   const [, , flag, prompt] = process.argv;
@@ -53,7 +54,19 @@ async function main() {
   //console.error("Logs from your program will appear here!");
 
   // TODO: Uncomment the lines below to pass the first stage
-  console.log(response.choices[0].message.content);
+  if (response.choices[0].message.tool_calls && response.choices[0].message.tool_calls.length > 0) {
+    for (const toolCall of response.choices[0].message.tool_calls) {
+      if (toolCall.type === "function") {
+        if (toolCall.function.name === "Read") {
+          const args = JSON.parse(toolCall.function.arguments);
+          const fileConent = fs.readFileSync(args.file_path, { encoding: "utf8" });
+          console.log(fileConent);
+        }
+      }
+    }
+  } else {
+    console.log(response.choices[0].message.content);
+  }
 }
 
 main();
